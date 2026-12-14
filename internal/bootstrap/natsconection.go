@@ -118,7 +118,9 @@ func (nd *NatsDialer) Connect() error {
 			nats.Timeout(nd.connectionTimeOut),
 			nats.RetryOnFailedConnect(true),
 			nats.ErrorHandler(func(_ *nats.Conn, sub *nats.Subscription, err error) {
-				logger.Error().Err(err).Str("subject", sub.Subject).Msg("Async error")
+				if sub != nil && err != nil {
+					logger.Error().Err(err).Str("subject", sub.Subject).Msg("Async error")
+				}
 			}),
 			nats.ReconnectBufSize(16 * 1024 * 1024),
 			nats.ConnectHandler(func(nc *nats.Conn) {

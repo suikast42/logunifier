@@ -11,3 +11,11 @@
      echo docker push $REGISTRY/suikast42/logunifier:$BUILD_VERSION
      docker push $REGISTRY/suikast42/logunifier:$BUILD_VERSION
  fi
+
+
+
+#docker run -d --name logunifier \
+#  suikast42/logunifier:$BUILD_VERSION \
+#  -loglevel debug \
+#  -natsServers 172.21.1.31:4222 \
+#  -lokiServers http://172.21.1.31:3100
