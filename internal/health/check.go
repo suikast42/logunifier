@@ -3,12 +3,13 @@ package health
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"time"
+
 	"github.com/alexliesenfeld/health"
 	"github.com/suikast42/logunifier/internal/bootstrap"
 	"github.com/suikast42/logunifier/internal/config"
 	"github.com/suikast42/logunifier/internal/streams/connectors/lokishipper"
-	"net/http"
-	"time"
 )
 
 func Start(path string, port int, dialer *bootstrap.NatsDialer, lokishipper *lokishipper.LokiShipper) error {
@@ -40,10 +41,29 @@ func Start(path string, port int, dialer *bootstrap.NatsDialer, lokishipper *lok
 		}),
 	)
 
+	healthHandler := health.NewHandler(checker)
+
+	loggedHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		logger.Debug().
+			Str("method", r.Method).
+			Str("path", r.URL.Path).
+			Str("remote_addr", r.RemoteAddr).
+			Msg("incoming health check request")
+
+		healthHandler.ServeHTTP(w, r)
+
+		logger.Debug().
+			Str("method", r.Method).
+			Str("path", r.URL.Path).
+			Dur("duration", time.Since(start)).
+			Msg("completed health check request")
+	})
+
 	// Create a new health check http.Handler that returns the health status
 	// serialized as a JSON string. You can pass pass further configuration
 	// options to NewHandler to modify default configuration.
-	http.Handle(path, health.NewHandler(checker))
+	http.Handle(path, loggedHandler)
 	err := http.ListenAndServe(fmt.Sprintf(":%d", port), nil)
 	if err != nil {
 		return err
